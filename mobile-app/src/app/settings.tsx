@@ -4,19 +4,22 @@
 //   Appearance — switches light/dark mode (same as the lightbulb button)
 //   Text-to-Speech Language — saved on this phone; used by Introduce Myself
 //   PEC Card Search Style — saved on this phone; will be used by the picture cards
-// In place but not working yet (they need accounts):
-//   Account — the "Log in" link
-//   Device Pairing — the "Enter a Pairing Code" button
+//   Account — shows who is signed in, with Sign Out (or a Log in link)
+//   Device Pairing — "Enter a Pairing Code" on a child's device, and
+//     "Pair a New Device" (makes a code) for a signed-in parent or teacher
 //
 // App-only change: the blue buttons use dark navy text in dark mode, like the
 // app's other blue buttons, because the website's white-on-light-blue is hard to read.
 
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GeneratePairingCode } from '@/components/generate-pairing-code';
 import { SiteHeader } from '@/components/site-header';
 import { Fonts, ThemeColors } from '@/constants/colors';
+import { useAuth } from '@/context/auth';
 import { useTheme } from '@/context/theme';
 import {
   DEFAULT_SEARCH_MODE,
@@ -41,6 +44,20 @@ export default function SettingsScreen() {
   const [language, setLanguage] = useState<TtsLanguage>(DEFAULT_TTS_LANGUAGE);
   const [searchMode, setSearchMode] = useState<SearchMode>(DEFAULT_SEARCH_MODE);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const { mode, familyType, hasFamily, logOut } = useAuth();
+  const isParent = mode === 'parent';
+  const isFamilyAccount = familyType === 'family';
+  const isSchoolAccount = familyType === 'school';
+  const modeStatusText = isSchoolAccount
+    ? 'Teacher Mode is active on this device.'
+    : isFamilyAccount
+      ? 'Parent/Caregiver Mode is active on this device.'
+      : "You're signed in.";
+  const signOutLabel = isSchoolAccount
+    ? 'Exit Teacher Mode'
+    : isFamilyAccount
+      ? 'Exit Parent/Caregiver Mode'
+      : 'Sign Out';
 
   // Show the choices saved on this phone.
   useEffect(() => {
@@ -131,30 +148,61 @@ export default function SettingsScreen() {
             </View>
           </View>
 
-          {/* Account (logging in comes in a later step) */}
+          {/* Account */}
           <View style={sectionStyle}>
             <Text style={h2} accessibilityRole="header">
               Account
             </Text>
-            <Text style={p}>
-              Not signed in.{' '}
-              <Text accessibilityRole="link" style={[styles.link, { color: colors.accentStrong }]}>
-                Log in
-              </Text>{' '}
-              to make changes here.
-            </Text>
+            {isParent ? (
+              <>
+                <Text style={[styles.status, { color: colors.text }]}>{modeStatusText}</Text>
+                <BlueButton label={signOutLabel} onPress={logOut} colors={colors} />
+                <Text
+                  accessibilityRole="link"
+                  onPress={() => router.navigate('/account')}
+                  style={[styles.p, styles.link, { color: colors.accentStrong, marginTop: 16, marginBottom: 0 }]}>
+                  My Account (paired devices, delete account)
+                </Text>
+              </>
+            ) : (
+              <Text style={p}>
+                Not signed in.{' '}
+                <Text
+                  accessibilityRole="link"
+                  onPress={() => router.navigate('/login')}
+                  style={[styles.link, { color: colors.accentStrong }]}>
+                  Log in
+                </Text>{' '}
+                to make changes here.
+              </Text>
+            )}
           </View>
 
-          {/* Device Pairing (pairing comes in a later step) */}
-          <View style={sectionStyle}>
-            <Text style={h2} accessibilityRole="header">
-              Device Pairing
-            </Text>
-            <Text style={[styles.status, { color: colors.text }]}>
-              This device isn&apos;t paired to a family yet.
-            </Text>
-            <BlueButton label="Enter a Pairing Code" onPress={() => {}} colors={colors} />
-          </View>
+          {/* Device Pairing (same rules as the website for when it shows) */}
+          {(isFamilyAccount || isSchoolAccount || !hasFamily) && (
+            <View style={sectionStyle}>
+              <Text style={h2} accessibilityRole="header">
+                Device Pairing
+              </Text>
+              {hasFamily ? (
+                <Text style={[styles.status, { color: colors.text }]}>
+                  {isSchoolAccount
+                    ? "This device is linked to your school's account."
+                    : 'This device is linked to a family account.'}
+                </Text>
+              ) : (
+                <>
+                  <Text style={[styles.status, { color: colors.text }]}>
+                    {isSchoolAccount
+                      ? "This device isn't paired to your school's account yet."
+                      : "This device isn't paired to a family yet."}
+                  </Text>
+                  <BlueButton label="Enter a Pairing Code" onPress={() => router.navigate('/pair')} colors={colors} />
+                </>
+              )}
+              {isParent && <GeneratePairingCode />}
+            </View>
+          )}
         </View>
       </ScrollView>
 

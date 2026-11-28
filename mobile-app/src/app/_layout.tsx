@@ -1,5 +1,5 @@
-// The frame around every screen: loads the Lexend font and the saved
-// light/dark choice, then shows the app.
+// The frame around every screen: loads the Lexend font, the saved
+// light/dark choice and who is logged in, then shows the app.
 
 import {
   Lexend_400Regular,
@@ -15,6 +15,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { AuthProvider } from '@/context/auth';
 import { ThemeProvider, useTheme } from '@/context/theme';
 
 // Keep the splash screen up until everything is ready, so nothing "jumps".
@@ -23,7 +24,9 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <AppShell />
+      <AuthProvider>
+        <AppShell />
+      </AuthProvider>
     </ThemeProvider>
   );
 }

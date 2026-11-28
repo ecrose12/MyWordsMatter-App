@@ -6,6 +6,10 @@
 //   - Our own wording for mistakes, since phones don't have the browser's built-in warnings:
 //     "Please fill in your name, email, and message." / "Please enter a valid email address."
 //   - The blue button uses dark navy text in dark mode, so it's easier to read.
+//
+// "Send to" choice (same as the website): Support Team, or a Specific Team Member
+// (Elizabeth or Laura). The app only sends the choice; the website's server picks
+// the email address, so the app never decides where mail goes.
 
 import { useState } from 'react';
 import {
@@ -28,6 +32,19 @@ import { apiUrl } from '@/lib/api';
 const TITLE = 'Contact My Words Matter Support';
 
 const MSG_MISSING = 'Please fill in your name, email, and message.';
+const MSG_NO_MEMBER = 'Please choose which team member to send this to.';
+
+type SendTo = 'team' | 'member';
+type TeamMember = 'elizabeth' | 'laura';
+
+const SEND_TO_OPTIONS: { value: SendTo; label: string }[] = [
+  { value: 'team', label: 'Support Team' },
+  { value: 'member', label: 'Specific Team Member' },
+];
+const TEAM_MEMBER_OPTIONS: { value: TeamMember; label: string }[] = [
+  { value: 'elizabeth', label: 'Elizabeth' },
+  { value: 'laura', label: 'Laura' },
+];
 const MSG_BAD_EMAIL = 'Please enter a valid email address.';
 const MSG_GENERIC = 'Something went wrong. Please try again.';
 const MSG_OFFLINE = "Couldn't reach the server. Please try again.";
@@ -37,12 +54,82 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
+// A simple dropdown: tap the box to open the list, tap a choice to pick it.
+// Built from plain React Native pieces so no new app library is needed.
+function Dropdown<T extends string>({
+  label,
+  value,
+  placeholder,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T | '';
+  placeholder?: string;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  const selected = options.find((o) => o.value === value);
+
+  return (
+    <View>
+      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${selected ? selected.label : placeholder ?? 'not chosen'}`}
+        accessibilityHint={open ? 'Closes the list of choices' : 'Opens a list of choices'}
+        accessibilityState={{ expanded: open }}
+        style={[
+          styles.input,
+          styles.dropdown,
+          { backgroundColor: colors.bg, borderColor: open ? colors.focus : colors.borderSubtle },
+        ]}>
+        <Text
+          style={[
+            styles.dropdownText,
+            { color: selected ? colors.text : colors.textMuted },
+          ]}>
+          {selected ? selected.label : placeholder}
+        </Text>
+        <Text style={[styles.dropdownText, { color: colors.text }]}>{open ? '▲' : '▼'}</Text>
+      </Pressable>
+      {open && (
+        <View style={[styles.dropdownList, { backgroundColor: colors.bg, borderColor: colors.borderSubtle }]}>
+          {options.map((option) => {
+            const isSelected = option.value === value;
+            return (
+              <Pressable
+                key={option.value}
+                onPress={() => {
+                  onChange(option.value);
+                  setOpen(false);
+                }}
+                accessibilityRole="menuitem"
+                accessibilityState={{ selected: isSelected }}
+                style={[styles.dropdownOption, isSelected && { backgroundColor: colors.bgAccent }]}>
+                <Text style={[styles.dropdownText, { color: colors.text }]}>
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+    </View>
+  );
+}
+
 export default function SupportScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [sendTo, setSendTo] = useState<SendTo>('team');
+  const [teamMember, setTeamMember] = useState<TeamMember | ''>('');
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState('');
 
@@ -59,13 +146,25 @@ export default function SupportScreen() {
       return;
     }
 
+    if (sendTo === 'member' && !teamMember) {
+      setError(MSG_NO_MEMBER);
+      setStatus('error');
+      return;
+    }
+
     setStatus('sending');
     setError('');
     try {
       const response = await fetch(apiUrl('/api/support'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, message }),
+        body: JSON.stringify({
+          name,
+          email,
+          message,
+          sendTo,
+          teamMember: sendTo === 'member' ? teamMember : undefined,
+        }),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
@@ -138,6 +237,26 @@ export default function SupportScreen() {
                     returnKeyType="next"
                     style={input}
                   />
+
+                  <Dropdown
+                    label="Send to"
+                    value={sendTo}
+                    options={SEND_TO_OPTIONS}
+                    onChange={(v) => {
+                      setSendTo(v);
+                      if (v !== 'member') setTeamMember('');
+                    }}
+                  />
+
+                  {sendTo === 'member' && (
+                    <Dropdown
+                      label="Team member"
+                      value={teamMember}
+                      placeholder="Choose a team member"
+                      options={TEAM_MEMBER_OPTIONS}
+                      onChange={setTeamMember}
+                    />
+                  )}
 
                   <Text style={label}>How can we help?</Text>
                   <TextInput
@@ -227,6 +346,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderWidth: 2,
     borderRadius: 10,
+  },
+  dropdown: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  dropdownText: {
+    fontFamily: Fonts.regular,
+    fontSize: 16.8,
+    lineHeight: 24,
+  },
+  dropdownList: {
+    marginTop: 4,
+    borderWidth: 2,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  dropdownOption: {
+    minHeight: 48,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
   },
   textarea: {
     minHeight: 174,

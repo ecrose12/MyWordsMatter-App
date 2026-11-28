@@ -17,7 +17,7 @@ export function ThemeToggle() {
       accessibilityRole="button"
       accessibilityLabel={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       style={[styles.button, { backgroundColor: colors.bg, borderColor: colors.border }]}>
-      <Svg width={20} height={20} viewBox="0 0 24 24" accessible={false}>
+      <Svg width={20} height={20} viewBox="0 0 24 24" aria-hidden>
         <Path
           fill={bulbColor}
           d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zm-2 17h4v1a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-1z"

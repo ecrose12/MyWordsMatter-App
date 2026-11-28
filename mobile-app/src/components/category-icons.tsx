@@ -22,7 +22,7 @@ type Props = {
 
 export function CategoryIcon({ name, color, size = 40 }: Props) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 64 64" accessible={false}>
+    <Svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
       <G
         fill="none"
         stroke={color}
