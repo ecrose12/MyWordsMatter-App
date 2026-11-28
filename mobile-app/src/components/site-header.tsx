@@ -17,6 +17,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { Fonts } from '@/constants/colors';
 import { useAuth } from '@/context/auth';
 import { useTheme } from '@/context/theme';
+import { TourTarget } from '@/context/tour';
 import { speakIntroMessage } from '@/lib/intro-message';
 
 // Makes small buttons easier to tap without changing how they look.
@@ -60,11 +61,15 @@ export function SiteHeader() {
       {/* Row 2 */}
       <View style={styles.row2}>
         <View style={styles.group}>
-          <NavMenu />
-          <ThemeToggle />
+          <TourTarget id="nav-trigger">
+            <NavMenu />
+          </TourTarget>
+          <TourTarget id="theme-toggle">
+            <ThemeToggle />
+          </TourTarget>
         </View>
 
-        <View style={styles.group}>
+        <TourTarget id="account-badge" style={styles.group}>
           {loading ? null : badge ? (
             <Pressable
               onPress={() => router.navigate('/settings')}
@@ -98,23 +103,25 @@ export function SiteHeader() {
               </Pressable>
             </>
           )}
-        </View>
+        </TourTarget>
       </View>
 
       {/* Row 3 */}
       <View style={styles.row3}>
-        <Pressable
-          onPress={speakIntroMessage}
-          accessibilityRole="button"
-          accessibilityLabel="Introduce myself"
-          style={[
-            styles.introButton,
-            { backgroundColor: colors.buttonPrimaryBg, borderColor: colors.border },
-          ]}>
-          <Text style={[styles.introText, { color: colors.buttonPrimaryText }]}>
-            🔊 Introduce Myself
-          </Text>
-        </Pressable>
+        <TourTarget id="intro-button">
+          <Pressable
+            onPress={speakIntroMessage}
+            accessibilityRole="button"
+            accessibilityLabel="Introduce myself"
+            style={[
+              styles.introButton,
+              { backgroundColor: colors.buttonPrimaryBg, borderColor: colors.border },
+            ]}>
+            <Text style={[styles.introText, { color: colors.buttonPrimaryText }]}>
+              🔊 Introduce Myself
+            </Text>
+          </Pressable>
+        </TourTarget>
         <Pressable
           onPress={() => setEditorOpen(true)}
           accessibilityRole="button"

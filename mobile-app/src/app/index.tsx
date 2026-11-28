@@ -12,6 +12,7 @@ import { SiteHeader } from '@/components/site-header';
 import { CATEGORIES } from '@/constants/categories';
 import { Fonts } from '@/constants/colors';
 import { useTheme } from '@/context/theme';
+import { TourTarget } from '@/context/tour';
 
 const GAP = 16; // space between tiles, same as the website
 const SIDE_PADDING = 24;
@@ -35,29 +36,31 @@ export default function HomeScreen() {
           Choose a Category
         </Text>
 
-        <View style={[styles.grid, { width: gridWidth }]}>
-          {CATEGORIES.map((category) => (
-            <Pressable
-              key={category.id}
-              onPress={() => router.push({ pathname: '/category/[id]', params: { id: category.id } })}
-              accessibilityRole="button"
-              accessibilityLabel={category.name}
-              style={({ pressed }) => [
-                styles.tile,
-                {
-                  width: tileWidth,
-                  borderColor: pressed ? colors.focus : colors.border,
-                  backgroundColor: pressed ? colors.bgAccent : colors.bg,
-                },
-              ]}>
-              <CategoryIcon
-                name={category.id}
-                color={category.id === 'emergency-cards' ? colors.error : colors.text}
-              />
-              <Text style={[styles.tileLabel, { color: colors.text }]}>{category.name}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <TourTarget id="category-grid">
+          <View style={[styles.grid, { width: gridWidth }]}>
+            {CATEGORIES.map((category) => (
+              <Pressable
+                key={category.id}
+                onPress={() => router.push({ pathname: '/category/[id]', params: { id: category.id } })}
+                accessibilityRole="button"
+                accessibilityLabel={category.name}
+                style={({ pressed }) => [
+                  styles.tile,
+                  {
+                    width: tileWidth,
+                    borderColor: pressed ? colors.focus : colors.border,
+                    backgroundColor: pressed ? colors.bgAccent : colors.bg,
+                  },
+                ]}>
+                <CategoryIcon
+                  name={category.id}
+                  color={category.id === 'emergency-cards' ? colors.error : colors.text}
+                />
+                <Text style={[styles.tileLabel, { color: colors.text }]}>{category.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </TourTarget>
       </ScrollView>
     </View>
   );
