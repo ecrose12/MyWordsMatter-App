@@ -2,11 +2,11 @@
 //   Row 1: My Words Matter
 //   Row 2: Menu + light/dark switch on the left, Log In + Sign Up on the right
 //   Row 3: Introduce Myself + the pencil (edit) button
-// Working so far: the menu, the light/dark switch, Introduce Myself (speaks
-// out loud), and the pencil (opens "Edit Your Introduction").
-// The other buttons are in place, with the same labels as the website,
-// and will be wired up in later steps.
+// Row 2's right side works like the website's AccountBadge: Log In + Sign Up
+// when nobody is signed in, or a badge (Parent/Caregiver, Teacher, Individual,
+// Child, Student) that opens Settings.
 
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { IntroEditor } from '@/components/intro-editor';
 import { NavMenu } from '@/components/nav-menu';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Fonts } from '@/constants/colors';
+import { useAuth } from '@/context/auth';
 import { useTheme } from '@/context/theme';
 import { speakIntroMessage } from '@/lib/intro-message';
 
@@ -25,6 +26,21 @@ export function SiteHeader() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [editorOpen, setEditorOpen] = useState(false);
+  const { loading, mode, hasFamily, familyType } = useAuth();
+
+  // Same badges as the website.
+  const badge =
+    mode === 'parent'
+      ? familyType === 'family'
+        ? { icon: '🏠 ', label: 'Parent/Caregiver', a11y: 'Signed in as Parent/Caregiver. Go to Settings.' }
+        : familyType === 'school'
+          ? { icon: '🏫 ', label: 'Teacher', a11y: 'Signed in as Teacher. Go to Settings.' }
+          : { icon: '👤 ', label: 'Individual', a11y: 'Signed in as Individual. Go to Settings.' }
+      : hasFamily
+        ? familyType === 'school'
+          ? { icon: '🔗 ', label: 'Student', a11y: 'Paired device: Student. Go to Settings.' }
+          : { icon: '🔗 ', label: 'Child', a11y: 'Paired device: Child. Go to Settings.' }
+        : null;
 
   return (
     <View
@@ -49,21 +65,39 @@ export function SiteHeader() {
         </View>
 
         <View style={styles.group}>
-          <Pressable
-            accessibilityRole="link"
-            hitSlop={EXTRA_TAP_AREA}
-            style={[styles.pill, { backgroundColor: colors.bg, borderColor: colors.border }]}>
-            <Text style={[styles.pillText, { color: colors.text }]}>Log In</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="link"
-            hitSlop={EXTRA_TAP_AREA}
-            style={[
-              styles.pill,
-              { backgroundColor: colors.buttonPrimaryBg, borderColor: colors.buttonPrimaryBg },
-            ]}>
-            <Text style={[styles.pillText, { color: colors.buttonPrimaryText }]}>Sign Up</Text>
-          </Pressable>
+          {loading ? null : badge ? (
+            <Pressable
+              onPress={() => router.navigate('/settings')}
+              accessibilityRole="link"
+              accessibilityLabel={badge.a11y}
+              hitSlop={EXTRA_TAP_AREA}
+              style={[styles.pill, { backgroundColor: colors.bgAccent, borderColor: colors.border }]}>
+              <Text style={[styles.pillText, { color: colors.text }]}>
+                {badge.icon}
+                {badge.label}
+              </Text>
+            </Pressable>
+          ) : (
+            <>
+              <Pressable
+                onPress={() => router.navigate('/login')}
+                accessibilityRole="link"
+                hitSlop={EXTRA_TAP_AREA}
+                style={[styles.pill, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+                <Text style={[styles.pillText, { color: colors.text }]}>Log In</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.navigate('/signup')}
+                accessibilityRole="link"
+                hitSlop={EXTRA_TAP_AREA}
+                style={[
+                  styles.pill,
+                  { backgroundColor: colors.buttonPrimaryBg, borderColor: colors.buttonPrimaryBg },
+                ]}>
+                <Text style={[styles.pillText, { color: colors.buttonPrimaryText }]}>Sign Up</Text>
+              </Pressable>
+            </>
+          )}
         </View>
       </View>
 

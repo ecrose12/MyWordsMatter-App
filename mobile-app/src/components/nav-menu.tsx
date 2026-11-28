@@ -1,5 +1,6 @@
 // The ☰ menu button and its drop-down list, copied from mywordsmatter.app.
 //   Home · Take a Tour · About ▼ · Resource Links · Account ▼ · Settings · Contact Support
+// (Privacy Policy is inside Account ▼.)
 // "About" and "Account" open smaller lists underneath them.
 // The menu closes when you tap ☰ again, tap anywhere outside it, or pick an item.
 //
@@ -15,6 +16,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import type { ViewInstance } from 'react-native';
 
 import { Fonts } from '@/constants/colors';
+import { useAuth } from '@/context/auth';
 import { useTheme } from '@/context/theme';
 
 const GAP_BELOW_BUTTON = 8; // space between the ☰ button and the list, like the website
@@ -50,7 +52,17 @@ export function NavMenu() {
   }
 
   function goTo(
-    page: '/about' | '/team' | '/coming-soon' | '/resources' | '/settings' | '/support',
+    page:
+      | '/about'
+      | '/team'
+      | '/coming-soon'
+      | '/resources'
+      | '/settings'
+      | '/support'
+      | '/login'
+      | '/signup'
+      | '/account'
+      | '/privacy',
   ) {
     closeMenu();
     router.navigate(page);
@@ -58,6 +70,10 @@ export function NavMenu() {
 
   // Pages that aren't built yet: for now, just close the menu.
   const notBuiltYet = closeMenu;
+
+  const { mode, familyType, logOut } = useAuth();
+  const signOutLabel =
+    familyType === 'school' ? 'Exit Teacher Mode' : familyType === 'family' ? 'Exit Parent/Caregiver Mode' : 'Sign Out';
 
   const itemText = [styles.itemText, { color: colors.text }];
   const subItemText = [styles.subItemText, { color: colors.text }];
@@ -125,8 +141,26 @@ export function NavMenu() {
             />
             {accountOpen && (
               <View style={[styles.subMenu, { borderLeftColor: colors.borderSubtle }]}>
-                <MenuItem label="Log In" onPress={notBuiltYet} textStyle={subItemText} sub />
-                <MenuItem label="Sign Up" onPress={notBuiltYet} textStyle={subItemText} sub />
+                {mode === 'parent' ? (
+                  <>
+                    <MenuItem label="My Account" onPress={() => goTo('/account')} textStyle={subItemText} sub />
+                    <MenuItem
+                      label={signOutLabel}
+                      onPress={() => {
+                        closeMenu();
+                        logOut();
+                      }}
+                      textStyle={subItemText}
+                      sub
+                    />
+                  </>
+                ) : (
+                  <>
+                    <MenuItem label="Log In" onPress={() => goTo('/login')} textStyle={subItemText} sub />
+                    <MenuItem label="Sign Up" onPress={() => goTo('/signup')} textStyle={subItemText} sub />
+                  </>
+                )}
+                <MenuItem label="Privacy Policy" onPress={() => goTo('/privacy')} textStyle={subItemText} sub />
               </View>
             )}
             {divider}

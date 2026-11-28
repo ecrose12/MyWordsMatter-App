@@ -2,13 +2,16 @@
 // same style as mywordsmatter.app's text pages (phone size).
 // Used by the About page now, and by other reading pages later.
 
+import { router, type Href } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Fonts, ThemeColors } from '@/constants/colors';
 import { useTheme } from '@/context/theme';
 
 export type ContentBlock =
-  | { type: 'h1' | 'h2' | 'h3' | 'h4' | 'p'; text: string }
+  | { type: 'h1' | 'h2' | 'h3' | 'h4'; text: string }
+  // A paragraph. If `link` is given, those words inside the text can be tapped to open that page.
+  | { type: 'p'; text: string; link?: { text: string; href: Href } }
   | { type: 'hr' }
   | { type: 'ul'; items: string[] }
   | {
@@ -82,8 +85,25 @@ function Block({ block, colors }: { block: ContentBlock; colors: ThemeColors }) 
           {block.text}
         </Text>
       );
-    case 'p':
-      return <Text style={[styles.p, text]}>{block.text}</Text>;
+    case 'p': {
+      const link = block.link;
+      const at = link ? block.text.indexOf(link.text) : -1;
+      if (!link || at < 0) {
+        return <Text style={[styles.p, text]}>{block.text}</Text>;
+      }
+      return (
+        <Text style={[styles.p, text]}>
+          {block.text.slice(0, at)}
+          <Text
+            style={[styles.link, { color: colors.accentStrong }]}
+            accessibilityRole="link"
+            onPress={() => router.navigate(link.href)}>
+            {link.text}
+          </Text>
+          {block.text.slice(at + link.text.length)}
+        </Text>
+      );
+    }
     case 'hr':
       return <View style={[styles.hr, { backgroundColor: colors.borderSubtle }]} />;
     case 'ul':
@@ -190,6 +210,9 @@ const styles = StyleSheet.create({
   },
   hr: {
     height: 2,
+  },
+  link: {
+    textDecorationLine: 'underline',
   },
   list: {
     paddingLeft: 24,
