@@ -4,11 +4,8 @@
 // "About" and "Account" open smaller lists underneath them.
 // The menu closes when you tap ☰ again, tap anywhere outside it, or pick an item.
 //
-// Working so far: opening/closing, the About and Account lists, Home,
-// About My Words Matter, Meet the Creators, Coming Soon, Resource Links, Settings,
-// and Contact Support.
-// The other items close the menu but don't go anywhere yet; their pages
-// will be added in later steps.
+// Every item works. "Take a Tour" opens the Quick Tour / Full Tour choice
+// (see components/site-tour.tsx).
 
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -18,6 +15,7 @@ import type { ViewInstance } from 'react-native';
 import { Fonts } from '@/constants/colors';
 import { useAuth } from '@/context/auth';
 import { useTheme } from '@/context/theme';
+import { useTour } from '@/context/tour';
 
 const GAP_BELOW_BUTTON = 8; // space between the ☰ button and the list, like the website
 
@@ -68,8 +66,14 @@ export function NavMenu() {
     router.navigate(page);
   }
 
-  // Pages that aren't built yet: for now, just close the menu.
-  const notBuiltYet = closeMenu;
+  const { setChoiceOpen } = useTour();
+
+  function takeTour() {
+    closeMenu();
+    // Wait for the menu to finish closing first: a phone can't open a new
+    // pop-up while another one is still closing.
+    setTimeout(() => setChoiceOpen(true), 350);
+  }
 
   const { mode, familyType, logOut } = useAuth();
   const signOutLabel =
@@ -115,7 +119,7 @@ export function NavMenu() {
           <ScrollView bounces={false}>
             <MenuItem label="Home" onPress={goHome} textStyle={itemText} />
             {divider}
-            <MenuItem label="Take a Tour" onPress={notBuiltYet} textStyle={itemText} />
+            <MenuItem label="Take a Tour" onPress={takeTour} textStyle={itemText} />
             {divider}
             <ToggleItem
               label="About"
