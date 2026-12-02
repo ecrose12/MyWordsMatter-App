@@ -49,8 +49,11 @@
 }
 
 .emergency-card__preset-grid {
-  display: flex;
-  flex-wrap: wrap;
+  /* Every phrase card is the same width, and every row is as tall as the
+     tallest card, so all the cards match no matter how long the words are. */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 140px);
+  grid-auto-rows: 1fr;
   gap: 1rem;
   justify-content: center;
 }
@@ -61,7 +64,18 @@
   align-items: center;
   gap: 0.4rem;
   width: 140px;
+  height: 100%;
   position: relative;
+}
+
+/* Keeps the speak button lined up along the bottom of every card. */
+.emergency-card__preset-card > .speak-button {
+  margin-top: auto;
+}
+
+/* The picture box stays a square, even when a picture file is large. */
+.emergency-card__preset-card .pec-slot {
+  width: 100%;
 }
 
 .emergency-card__preset-card .pec-slot__box {
@@ -74,6 +88,7 @@
   align-items: center;
   justify-content: center;
   padding: 0;
+  overflow: hidden;
   cursor: pointer;
 }
 
@@ -253,6 +268,9 @@
 @media (max-width: 480px) {
   .emergency-card {
     padding: 1rem 0.75rem 1.5rem;
+  }
+  .emergency-card__preset-grid {
+    grid-template-columns: repeat(auto-fill, 110px);
   }
   .emergency-card__preset-card {
     width: 110px;
