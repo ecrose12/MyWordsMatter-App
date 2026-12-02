@@ -1,5 +1,5 @@
 // The header at the top of the screen, copied from mywordsmatter.app (phone size):
-//   Row 1: My Words Matter
+//   Row 1: My Words Matter (tap it to go Home)
 //   Row 2: Menu + light/dark switch on the left, Log In + Sign Up on the right
 //   Row 3: Introduce Myself + the pencil (edit) button
 // Row 2's right side works like the website's AccountBadge: Log In + Sign Up
@@ -53,10 +53,15 @@ export function SiteHeader() {
           borderBottomColor: colors.border,
         },
       ]}>
-      {/* Row 1 */}
-      <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
-        My Words Matter
-      </Text>
+      {/* Row 1: tapping the title goes back to the Home screen, like a website logo */}
+      <Pressable
+        onPress={() => router.navigate('/')}
+        accessibilityRole="link"
+        accessibilityLabel="My Words Matter, go to Home"
+        hitSlop={EXTRA_TAP_AREA}
+        style={styles.titleButton}>
+        <Text style={[styles.title, { color: colors.text }]}>My Words Matter</Text>
+      </Pressable>
 
       {/* Row 2 */}
       <View style={styles.row2}>
@@ -142,6 +147,9 @@ const styles = StyleSheet.create({
     paddingBottom: 10.4,
     borderBottomWidth: 3,
     gap: 12,
+  },
+  titleButton: {
+    alignSelf: 'center',
   },
   title: {
     fontFamily: Fonts.black,
