@@ -170,6 +170,8 @@ export function EmergencyTemplate({ category }: { category: Category }) {
       <View style={styles.grid}>
         {phrases.map((item) => (
           <View key={item.id} style={{ width: `${100 / perRow}%`, padding: 6 }}>
+            {/* flex: 1 makes each square fill its row, so squares side by side are
+                always the same height as the tallest one. No measuring needed. */}
             <View style={[styles.phrase, { borderColor: colors.border }]}>
               <PecSlot
                 label={item.text}
@@ -314,7 +316,15 @@ const styles = StyleSheet.create({
   loading: { fontFamily: Fonts.regular, fontSize: 16, marginTop: 24 },
   sectionTitle: { fontFamily: Fonts.extraBold, fontSize: 20, marginBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
-  phrase: { borderWidth: 2, borderRadius: 12, padding: 10, alignItems: 'center', gap: 8 },
+  phrase: {
+    flex: 1,
+    borderWidth: 2,
+    borderRadius: 12,
+    padding: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
   phraseText: { fontFamily: Fonts.bold, fontSize: 16, textAlign: 'center' },
   phraseActions: { flexDirection: 'row', gap: 8 },
   section: { marginTop: 24, paddingTop: 16, borderTopWidth: 2 },
