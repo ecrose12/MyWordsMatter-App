@@ -118,3 +118,15 @@ body {
   --color-button-primary-bg: #7ab8ff;    /* NEW */
   --color-button-primary-text: #0a2540;  /* NEW */
 }
+
+/* Picture cards are black line drawings on a see-through background, so in
+   dark mode they disappeared into the dark page. Always show them on white,
+   like a printed card, in both light and dark mode. */
+.pec-slot__box img,
+.pecs-card-button img,
+.pecs-category-button img,
+.grid-template__tray-item img,
+.grid-template__single-selected img {
+  background: #ffffff;
+  border-radius: 6px;
+}
