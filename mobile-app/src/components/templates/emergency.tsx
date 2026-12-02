@@ -74,6 +74,9 @@ export function EmergencyTemplate({ category }: { category: Category }) {
   const [status, setStatus] = useState<Status>('loading');
   const [editing, setEditing] = useState(false);
   const [saveTarget, setSaveTarget] = useState<string | null>(null);
+  // How tall each phrase square's content is (picture, words, buttons), so every
+  // square can be made the same height as the tallest one.
+  const [contentHeights, setContentHeights] = useState<Record<string, number>>({});
 
   useEffect(() => {
     if (authLoading) return;
@@ -135,6 +138,17 @@ export function EmergencyTemplate({ category }: { category: Category }) {
   const hasContent = (info: Info) => Object.values(info).some((v) => v && v.trim());
   const perRow = width >= 700 ? 4 : 2;
 
+  // Every phrase square is as tall as the tallest one, so they all match.
+  // Re-measured whenever phrases are added, removed or edited.
+  const tallestContent = Math.max(0, ...phrases.map((p) => contentHeights[p.id] || 0));
+  const squareMinHeight =
+    tallestContent > 0 ? tallestContent + PHRASE_PADDING * 2 + PHRASE_BORDER * 2 : undefined;
+
+  function rememberHeight(id: string, height: number) {
+    const rounded = Math.ceil(height);
+    setContentHeights((prev) => (prev[id] === rounded ? prev : { ...prev, [id]: rounded }));
+  }
+
   // Prints what a viewer would see: the phrases, plus the sections set to show.
   function printHtml() {
     const infoHtml = (title: string, fields: { key: string; label: string }[], values: Info, shown: boolean) =>
@@ -170,34 +184,38 @@ export function EmergencyTemplate({ category }: { category: Category }) {
       <View style={styles.grid}>
         {phrases.map((item) => (
           <View key={item.id} style={{ width: `${100 / perRow}%`, padding: 6 }}>
-            <View style={[styles.phrase, { borderColor: colors.border }]}>
-              <PecSlot
-                label={item.text}
-                value={item.card}
-                size="small"
-                readOnly={!editing}
-                onChange={(card) => updatePhrase(item.id, { card })}
-              />
-              {editing ? (
-                <TextInput
-                  value={item.text}
-                  onChangeText={(text) => updatePhrase(item.id, { text })}
-                  accessibilityLabel="Phrase text"
-                  style={[styles.input, { color: colors.text, borderColor: colors.borderSubtle }]}
-                  multiline
+            <View style={[styles.phrase, { borderColor: colors.border, minHeight: squareMinHeight }]}>
+              <View
+                style={styles.phraseContent}
+                onLayout={(e) => rememberHeight(item.id, e.nativeEvent.layout.height)}>
+                <PecSlot
+                  label={item.text}
+                  value={item.card}
+                  size="small"
+                  readOnly={!editing}
+                  onChange={(card) => updatePhrase(item.id, { card })}
                 />
-              ) : (
-                <Text style={[styles.phraseText, { color: colors.text }]}>{item.text}</Text>
-              )}
-              <View style={styles.phraseActions}>
-                <SpeakButton text={item.text} />
-                {editing && (
-                  <SmallButton
-                    label="×"
-                    accessibilityLabel={`Remove phrase "${item.text}"`}
-                    onPress={() => setPhrases((prev) => prev.filter((p) => p.id !== item.id))}
+                {editing ? (
+                  <TextInput
+                    value={item.text}
+                    onChangeText={(text) => updatePhrase(item.id, { text })}
+                    accessibilityLabel="Phrase text"
+                    style={[styles.input, { color: colors.text, borderColor: colors.borderSubtle }]}
+                    multiline
                   />
+                ) : (
+                  <Text style={[styles.phraseText, { color: colors.text }]}>{item.text}</Text>
                 )}
+                <View style={styles.phraseActions}>
+                  <SpeakButton text={item.text} />
+                  {editing && (
+                    <SmallButton
+                      label="×"
+                      accessibilityLabel={`Remove phrase "${item.text}"`}
+                      onPress={() => setPhrases((prev) => prev.filter((p) => p.id !== item.id))}
+                    />
+                  )}
+                </View>
               </View>
             </View>
           </View>
@@ -310,11 +328,20 @@ function InfoSection({
   );
 }
 
+const PHRASE_BORDER = 2;
+const PHRASE_PADDING = 10;
+
 const styles = StyleSheet.create({
   loading: { fontFamily: Fonts.regular, fontSize: 16, marginTop: 24 },
   sectionTitle: { fontFamily: Fonts.extraBold, fontSize: 20, marginBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
-  phrase: { borderWidth: 2, borderRadius: 12, padding: 10, alignItems: 'center', gap: 8 },
+  phrase: {
+    borderWidth: PHRASE_BORDER,
+    borderRadius: 12,
+    padding: PHRASE_PADDING,
+    justifyContent: 'center',
+  },
+  phraseContent: { alignItems: 'center', gap: 8 },
   phraseText: { fontFamily: Fonts.bold, fontSize: 16, textAlign: 'center' },
   phraseActions: { flexDirection: 'row', gap: 8 },
   section: { marginTop: 24, paddingTop: 16, borderTopWidth: 2 },
