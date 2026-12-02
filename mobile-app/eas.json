@@ -17,7 +17,7 @@
   "submit": {
     "production": {
       "ios": {
-        "ascAppId": "REPLACE-with-the-Apple-ID-number-from-App-Store-Connect"
+        "ascAppId": "6841774184"
       },
       "android": {
         "serviceAccountKeyPath": "./google-play-service-account.json",
